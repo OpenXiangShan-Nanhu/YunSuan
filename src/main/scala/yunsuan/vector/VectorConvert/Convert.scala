@@ -102,12 +102,15 @@ class VectorCvt(xlen :Int) extends Module{
   val (result2, fflags2) = VCVT(16)(fire, in2, opType, sew, rm, input1H, output1H, isFpToVecInst, isFround, isFcvtmod)
   val (result3, fflags3) = VCVT(16)(fire, in3, opType, sew, rm, input1H, output1H, isFpToVecInst, isFround, isFcvtmod)
 
+  val needBox = RegEnable(RegEnable(isFpToVecInst, fire), GatedValidRegNext(fire)) && outputWidth1H === "b0100".U
+  val boxingMask = Fill(32, needBox).asUInt ## 0.U(32.W)
+
   io.result := Mux1H(outputWidth1H, Seq(
     result3(7,0) ## result2(7,0) ## result1(7,0) ## result0(7,0),
     result3(15,0) ## result2(15,0) ## result1(15,0) ## result0(15,0),
     result1(31,0) ## result0(31,0),
     result0
-  ))
+  )) | boxingMask
 
   io.fflags := Mux1H(outputWidth1H, Seq(
     fflags3 ## fflags2 ## fflags1 ## fflags0,
